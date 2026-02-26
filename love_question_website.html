@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Exclusive Love Evaluation</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Raleway:wght@400;600&family=Pacifico&family=Anton&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Raleway', sans-serif;
+      background: linear-gradient(135deg, #FDEFF1 0%, #FFF0F5 100%);
+      transition: background 0.5s ease;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      overflow: hidden;
+    }
+
+    h1, h2, h3 {
+      font-family: 'Playfair Display', serif;
+      color: #D6336C;
+    }
+
+    .special {
+      font-family: 'Pacifico', cursive;
+      color: #FF6B81;
+    }
+
+    .angry-screen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #FF0000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      font-family: 'Anton', sans-serif;
+      text-transform: uppercase;
+      text-align: center;
+      z-index: 100;
+    }
+
+    .confetti {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 50;
+    }
+    .confetti span {
+      position: absolute;
+      font-size: 20px;
+      color: rgba(214, 51, 108, 0.85);
+      animation: fall 3s linear infinite;
+    }
+    @keyframes fall {
+      from { transform: translateY(-10%); opacity: 1; }
+      to { transform: translateY(110%); opacity: 0; }
+    }
+
+    .loading-dots::after {
+      content: '...';
+      animation: dots 1.5s steps(4, end) infinite;
+    }
+    @keyframes dots {
+      0%, 20% { content: ''; }
+      40% { content: '.'; }
+      60% { content: '..'; }
+      80%, 100% { content: '...'; }
+    }
+
+    button {
+      transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+    button:hover {
+      transform: translateY(-2px);
+    }
+
+    .extra-yes {
+      position: absolute;
+      background-color: #FFB6C1;
+      color: white;
+      border-radius: 0.75rem;
+      padding: 0.75rem 1.5rem;
+      font-weight: 600;
+      font-size: 1rem;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+  </style>
+</head>
+<body id="body">
+
+  <div id="mainBox" class="bg-white rounded-3xl shadow-2xl p-8 max-w-md w-full text-center relative border border-pink-200 transition-colors duration-500">
+
+    <!-- INTRO SCREEN -->
+    <div id="intro">
+      <h1 class="text-3xl font-bold mb-4 special">Before You Begin</h1>
+      <p class="text-lg mb-4">
+        Before you make the trek to Nashville for a weekend of love, fun, adventures, and <span class="font-semibold special">Viking Pizza</span>,
+        you need to pass <span class="font-semibold">the test</span> first.
+      </p>
+      <p class="text-sm text-red-500 font-semibold mb-6">
+        Security Notice: This test cannot be skipped. It is required.
+      </p>
+      <button onclick="startTest()" class="bg-pink-300 hover:bg-pink-400 text-white font-semibold py-4 px-6 rounded-xl text-lg">Start the Test</button>
+    </div>
+
+    <!-- LOADING SCREEN -->
+    <div id="loading" class="hidden">
+      <h1 class="text-3xl font-bold mb-4 special">Initializing Evaluation</h1>
+      <p class="text-lg mb-6 loading-dots">Running diagnostics</p>
+      <p class="text-sm text-gray-500">Please stand by. Emotional readiness loading.</p>
+    </div>
+
+    <!-- QUIZ SCREEN -->
+    <div id="quiz" class="hidden">
+      <h1 class="text-3xl font-bold mb-2 special">Important Questions</h1>
+      <p id="progress" class="text-sm text-gray-500 mb-2"></p>
+      <p id="question" class="text-lg mb-6"></p>
+
+      <div id="buttons" class="flex flex-col gap-4 relative">
+        <button id="yesBtn" onclick="correctAnswer()" class="bg-pink-300 hover:bg-pink-400 text-white font-semibold py-4 rounded-xl text-lg">Yes</button>
+        <button id="noBtn" onclick="wrongAnswer()" class="bg-purple-100 hover:bg-purple-200 text-purple-800 font-semibold py-4 rounded-xl text-lg">No</button>
+      </div>
+
+      <div id="result" class="hidden mt-6 text-lg"></div>
+    </div>
+  </div>
+
+  <div id="angryScreen" class="angry-screen hidden">
+    <p id="angryTitle" class="text-4xl mb-4">INCORRECT</p>
+    <p id="angrySub" class="text-2xl mb-4">Consequence:</p>
+    <p id="angryConsequence" class="text-lg font-semibold mb-6"></p>
+    <button onclick="restartFromWrong()" class="mt-6 bg-black hover:bg-neutral-800 text-white font-semibold py-3 px-6 rounded-xl text-lg">Try Again</button>
+  </div>
+
+  <div id="confetti" class="confetti hidden"></div>
+
+  <audio id="popSound" src="https://www.soundjay.com/button/sounds/button-16.mp3" preload="auto"></audio>
+
+  <script>
+    const questions = [
+      "Do you love me more than chai?",
+      "Do you love me more than a Fox Old Fashioned?",
+      "Do you love me more than board games?",
+      "Do you love me more than zoos?",
+      "Do you love me more than LEGO?",
+      "Do you love me more than Olive?",
+      "Do you love me more than Pepper?"
+    ];
+
+    let current = 0;
+    const usedConsequences = [];
+
+    function startTest() {
+      document.getElementById('intro').classList.add('hidden');
+      document.getElementById('loading').classList.remove('hidden');
+
+      setTimeout(() => {
+        document.getElementById('loading').classList.add('hidden');
+        document.getElementById('quiz').classList.remove('hidden');
+        loadQuestion();
+      }, 1800);
+    }
+
+    function loadQuestion() {
+      document.getElementById('body').style.background = 'linear-gradient(135deg, #FDEFF1 0%, #FFF0F5 100%)';
+      document.getElementById('mainBox').style.display = 'block';
+      document.getElementById('angryScreen').classList.add('hidden');
+      document.getElementById('question').textContent = questions[current];
+      document.getElementById('progress').textContent = `Question ${current + 1} of ${questions.length}`;
+
+      const noBtn = document.getElementById('noBtn');
+      noBtn.style.transform = 'translate(0,0)';
+
+      if (current === questions.length - 1) {
+        startPepperBehavior();
+      } else {
+        stopPepperBehavior();
+      }
+    }
+
+    let pepperInterval;
+    let extraYesIntervals = [];
+    function startPepperBehavior() {
+      const noBtn = document.getElementById('noBtn');
+      pepperInterval = setInterval(() => {
+        const x = Math.random() * 300 - 150;
+        const y = Math.random() * 200 - 100;
+        noBtn.style.transform = `translate(${x}px, ${y}px)`;
+      }, 600); // slower movement
+
+      const buttonsDiv = document.getElementById('buttons');
+      for (let i = 0; i < 3; i++) {
+        let interval = setTimeout(() => {
+          const extraYes = document.createElement('button');
+          extraYes.textContent = 'Yes';
+          extraYes.className = 'extra-yes';
+          extraYes.style.left = `${10 + i * 30}%`;
+          extraYes.style.top = `${50 + i * 50}px`;
+          extraYes.onclick = correctAnswer;
+          extraYes.style.opacity = '1';
+          buttonsDiv.appendChild(extraYes);
+          document.getElementById('popSound').play();
+        }, 2000 * (i+1)); // every 2 seconds
+        extraYesIntervals.push(interval);
+      }
+    }
+
+    function stopPepperBehavior() {
+      clearInterval(pepperInterval);
+      extraYesIntervals.forEach(t => clearTimeout(t));
+      extraYesIntervals = [];
+      const extraButtons = document.querySelectorAll('.extra-yes');
+      extraButtons.forEach(btn => btn.remove());
+    }
+
+    function correctAnswer() {
+      current++;
+      if (current < questions.length) {
+        loadQuestion();
+      } else {
+        document.getElementById('buttons').classList.add('hidden');
+        const result = document.getElementById('result');
+        result.classList.remove('hidden');
+        result.innerHTML = `
+          <p class="text-2xl font-bold mb-2 special">Test Passed</p>
+          <p class="mb-3">Congratulations — your Nashville weekend is officially approved.</p>
+          <p class="mb-4">This includes coffee dates, LEGO building, dinners out, city adventures, and time with Olive and Pepper.</p>
+          <p class="font-semibold">I can't wait to spend this weekend with you.</p>
+        `;
+        launchConfetti();
+      }
+    }
+
+    function wrongAnswer() {
+      const consequences = [
+        "You owe me ten forehead kisses.",
+        "You must buy me coffee.",
+        "You must take me out to dinner.",
+        "You must surprise me with a LEGO set.",
+        "You owe Olive and Pepper extra play time.",
+        "You must plan our next date."
+      ].filter(c => !usedConsequences.includes(c));
+
+      if (consequences.length === 0) usedConsequences.length = 0;
+      const randomIndex = Math.floor(Math.random() * consequences.length);
+      const random = consequences[randomIndex];
+      usedConsequences.push(random);
+
+      document.getElementById('mainBox').style.display = 'none';
+      const angryScreen = document.getElementById('angryScreen');
+      document.getElementById('angryConsequence').textContent = random;
+      angryScreen.classList.remove('hidden');
+    }
+
+    function restartFromWrong() {
+      document.getElementById('angryScreen').classList.add('hidden');
+      document.getElementById('mainBox').style.display = 'block';
+      loadQuestion();
+    }
+
+    function launchConfetti() {
+      const confetti = document.getElementById('confetti');
+      confetti.classList.remove('hidden');
+      confetti.innerHTML = '';
+      for (let i = 0; i < 30; i++) {
+        const piece = document.createElement('span');
+        piece.textContent = '•';
+        piece.style.left = Math.random() * 100 + '%';
+        piece.style.animationDelay = Math.random() * 2 + 's';
+        confetti.appendChild(piece);
+      }
+      setTimeout(() => confetti.classList.add('hidden'), 3000);
+    }
+  </script>
+
+</body>
+</html>
